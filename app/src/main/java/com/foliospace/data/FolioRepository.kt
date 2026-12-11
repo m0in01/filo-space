@@ -46,6 +46,20 @@ class FolioRepository(private val dao: FolioDao) {
     fun observeChecklistItems(entryId: Long): Flow<List<ChecklistItemEntity>> =
         dao.observeChecklistItems(entryId)
 
+    fun observeTodayTasks(dayStart: Long, nextDay: Long) =
+        dao.observeTodayTasks(dayStart, nextDay)
+
+    fun observeReminders(): Flow<List<ReminderEntity>> = dao.observeReminders()
+
+    fun observeAttachments(): Flow<List<AttachmentEntity>> = dao.observeAttachments()
+
+    fun observeTrackers(): Flow<List<TrackerEntity>> = dao.observeTrackers()
+
+    fun observeTrackerLogs(trackerId: Long): Flow<List<TrackerLogEntity>> =
+        dao.observeTrackerLogs(trackerId)
+
+    fun observeCanvas(entryId: Long): Flow<CanvasEntity?> = dao.observeCanvas(entryId)
+
     suspend fun createBundle(parentId: Long?, title: String): Long =
         dao.insertBundle(BundleEntity(parentId = parentId, title = title.trim()))
 
@@ -101,7 +115,85 @@ class FolioRepository(private val dao: FolioDao) {
         )
     }
 
+    suspend fun setChecklistItemDue(item: ChecklistItemEntity, dueAt: Long?) {
+        dao.updateChecklistItemDue(item.id, dueAt)
+    }
+
+    suspend fun setChecklistItemCompletion(itemId: Long, complete: Boolean) {
+        dao.updateChecklistItemCompletion(
+            itemId = itemId,
+            complete = complete,
+            completedAt = if (complete) System.currentTimeMillis() else null,
+        )
+    }
+
     suspend fun deleteChecklistItem(item: ChecklistItemEntity) {
         dao.deleteChecklistItem(item)
+    }
+
+    suspend fun addReminder(entryId: Long, scheduledAt: Long, message: String): Long =
+        dao.insertReminder(
+            ReminderEntity(
+                entryId = entryId,
+                scheduledAt = scheduledAt,
+                message = message.trim(),
+            ),
+        )
+
+    suspend fun updateReminder(reminder: ReminderEntity) {
+        dao.updateReminder(reminder)
+    }
+
+    suspend fun deleteReminder(reminder: ReminderEntity) {
+        dao.deleteReminder(reminder)
+    }
+
+    suspend fun addAttachment(attachment: AttachmentEntity): Long =
+        dao.insertAttachment(attachment)
+
+    suspend fun deleteAttachment(attachment: AttachmentEntity) {
+        dao.deleteAttachment(attachment)
+    }
+
+    suspend fun addTracker(
+        name: String,
+        kind: String,
+        unit: String,
+        goal: Double,
+        bundleId: Long? = null,
+    ): Long = dao.insertTracker(
+        TrackerEntity(
+            bundleId = bundleId,
+            name = name.trim(),
+            kind = kind,
+            unit = unit.trim(),
+            goal = goal,
+        ),
+    )
+
+    suspend fun deleteTracker(tracker: TrackerEntity) {
+        dao.deleteTracker(tracker)
+    }
+
+    suspend fun logTrackerValue(
+        trackerId: Long,
+        value: Double,
+        loggedAt: Long = System.currentTimeMillis(),
+        note: String = "",
+    ): Long = dao.insertTrackerLog(
+        TrackerLogEntity(
+            trackerId = trackerId,
+            value = value,
+            loggedAt = loggedAt,
+            note = note.trim(),
+        ),
+    )
+
+    suspend fun deleteTrackerLog(log: TrackerLogEntity) {
+        dao.deleteTrackerLog(log)
+    }
+
+    suspend fun saveCanvas(canvas: CanvasEntity) {
+        dao.saveCanvas(canvas.copy(updatedAt = System.currentTimeMillis()))
     }
 }
