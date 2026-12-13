@@ -25,6 +25,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,31 +37,47 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -89,6 +108,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -174,7 +195,7 @@ private fun FolioApp(repository: FolioRepository) {
         mutableStateOf(preferences.getString("accent", "#164C39") ?: "#164C39")
     }
     var backgroundColor by rememberSaveable {
-        mutableStateOf(preferences.getString("background", "#F7F8F6") ?: "#F7F8F6")
+        mutableStateOf(preferences.getString("background", "#FFFFFF") ?: "#FFFFFF")
     }
 
     FolioTheme(themeMode, accentColor, backgroundColor) {
@@ -212,24 +233,43 @@ private fun FolioTheme(
     val oled = themeMode == "oled"
     val background = when {
         oled -> Color.Black
-        dark -> Color(0xFF151A17)
+        dark -> Color(0xFF14141C)
         else -> Color(android.graphics.Color.parseColor(backgroundHex))
     }
     val surface = when {
         oled -> Color(0xFF101010)
-        dark -> Color(0xFF222925)
-        else -> Color.White
+        dark -> Color(0xFF232331)
+        else -> Color(0xFFF1F4F1)
     }
-    val ink = if (dark) Color(0xFFF2F4F2) else Color(0xFF18231D)
-    val muted = if (dark) Color(0xFFADB8B0) else Color(0xFF748078)
-    val line = if (dark) Color(0xFF39423C) else Color(0xFFE7EBE7)
-    val accent = Color(android.graphics.Color.parseColor(accentHex))
-    val softAccent = if (dark) Color(0xFF29382D) else Color(0xFFEAF1EB)
+    val ink = if (dark) Color(0xFFFAFAFE) else Color(0xFF122B23)
+    val muted = if (dark) Color(0xFFB3B2CA) else Color(0xFF65726C)
+    val line = if (dark) Color(0xFF353546) else Color(0xFFE4EBE6)
+    val accent = if (dark) Color(0xFFD5F58A) else Color(android.graphics.Color.parseColor(accentHex))
+    val softAccent = if (dark) Color(0xFF30303D) else Color(0xFFE7EEE9)
+    val rubik = FontFamily(Font(R.font.rubik, FontWeight.Normal))
+    val baseTypography = MaterialTheme.typography
+    val folioTypography = baseTypography.copy(
+        displayLarge = baseTypography.displayLarge.copy(fontFamily = rubik),
+        displayMedium = baseTypography.displayMedium.copy(fontFamily = rubik),
+        displaySmall = baseTypography.displaySmall.copy(fontFamily = rubik),
+        headlineLarge = baseTypography.headlineLarge.copy(fontFamily = rubik),
+        headlineMedium = baseTypography.headlineMedium.copy(fontFamily = rubik),
+        headlineSmall = baseTypography.headlineSmall.copy(fontFamily = rubik),
+        titleLarge = baseTypography.titleLarge.copy(fontFamily = rubik),
+        titleMedium = baseTypography.titleMedium.copy(fontFamily = rubik),
+        titleSmall = baseTypography.titleSmall.copy(fontFamily = rubik),
+        bodyLarge = baseTypography.bodyLarge.copy(fontFamily = rubik),
+        bodyMedium = baseTypography.bodyMedium.copy(fontFamily = rubik),
+        bodySmall = baseTypography.bodySmall.copy(fontFamily = rubik),
+        labelLarge = baseTypography.labelLarge.copy(fontFamily = rubik),
+        labelMedium = baseTypography.labelMedium.copy(fontFamily = rubik),
+        labelSmall = baseTypography.labelSmall.copy(fontFamily = rubik),
+    )
 
     MaterialTheme(
         colorScheme = MaterialTheme.colorScheme.copy(
             primary = accent,
-            onPrimary = Color.White,
+            onPrimary = if (dark) Color(0xFF122B23) else Color.White,
             background = background,
             surface = surface,
             onSurface = ink,
@@ -237,11 +277,129 @@ private fun FolioTheme(
             outlineVariant = line,
             secondaryContainer = softAccent,
         ),
+        typography = folioTypography,
         content = content,
     )
 }
 
 @Composable
+private fun FolioBottomNavigation(
+    selected: Destination,
+    themeMode: String,
+    accentColor: String,
+    onSelect: (Destination) -> Unit,
+) {
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val dark = themeMode == "dark" || themeMode == "oled" ||
+        (themeMode == "system" && systemDark)
+    val navColor = when {
+        themeMode == "oled" -> Color.Black
+        dark -> Color(0xFF172C24)
+        else -> Color(android.graphics.Color.parseColor(accentColor))
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Surface(
+            modifier = Modifier
+                .widthIn(max = 448.dp)
+                .fillMaxWidth()
+                .height(66.dp),
+            shape = CircleShape,
+            color = navColor,
+            shadowElevation = 12.dp,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 5.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                Destination.entries.forEach { destination ->
+                    val isCreate = destination == Destination.Create
+                    val isSelected = selected == destination
+                    val itemBackground by animateColorAsState(
+                        targetValue = if (isSelected && !isCreate) {
+                            Color.White.copy(alpha = 0.16f)
+                        } else {
+                            Color.Transparent
+                        },
+                        animationSpec = tween(180),
+                        label = "navigation-selection",
+                    )
+                    val interaction = remember { MutableInteractionSource() }
+                    val pressed by interaction.collectIsPressedAsState()
+                    val scale by animateFloatAsState(
+                        targetValue = if (pressed) 0.92f else 1f,
+                        animationSpec = tween(140),
+                        label = "navigation-press",
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                            }
+                            .clip(CircleShape)
+                            .background(itemBackground)
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null,
+                                onClick = { onSelect(destination) },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (isCreate) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surface),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = destination.glyph,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontSize = 25.sp,
+                                    lineHeight = 25.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
+                        } else {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Text(
+                                    text = destination.glyph,
+                                    color = Color.White,
+                                    fontSize = 18.sp,
+                                    lineHeight = 20.sp,
+                                )
+                                Text(
+                                    text = destination.title,
+                                    color = Color.White,
+                                    fontSize = 9.sp,
+                                    lineHeight = 11.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun FolioAppContent(
     repository: FolioRepository,
     themeMode: String,
@@ -430,76 +588,35 @@ private fun FolioAppContent(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.primary,
-                tonalElevation = 0.dp,
-                windowInsets = WindowInsets.navigationBars,
-            ) {
-                Destination.entries.forEach { destination ->
-                    val isCreate = destination == Destination.Create
-                    NavigationBarItem(
-                        selected = selected == destination,
-                        onClick = {
-                            activeEntryId = null
-                            selected = destination
-                        },
-                        icon = {
-                            if (isCreate) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(MaterialTheme.colorScheme.primary),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = destination.glyph,
-                                        color = Color.White,
-                                        fontSize = 25.sp,
-                                        lineHeight = 25.sp,
-                                    )
-                                }
-                            } else {
-                                Text(
-                                    text = destination.glyph,
-                                    fontSize = 23.sp,
-                                    lineHeight = 24.sp,
-                                )
-                            }
-                        },
-                        label = {
-                            Text(
-                                text = destination.title,
-                                fontSize = 10.sp,
-                                fontWeight = if (selected == destination) {
-                                    FontWeight.SemiBold
-                                } else {
-                                    FontWeight.Normal
-                                },
-                            )
-                        },
-                        alwaysShowLabel = true,
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                        ),
-                    )
-                }
-            }
+            FolioBottomNavigation(
+                selected = selected,
+                themeMode = themeMode,
+                accentColor = accentColor,
+                onSelect = { destination ->
+                    activeEntryId = null
+                    selected = destination
+                },
+            )
         },
     ) { contentPadding ->
-        when {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(contentPadding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = 480.dp)
+                .fillMaxSize(),
+        ) { when {
             activeEntryId != null && activeEntry != null -> EntryEditorScreen(
                 entry = activeEntry!!,
                 checklistItems = checklistItems,
                 canvas = canvas,
                 availableTags = editorTags,
                 assignedTags = activeEntryTags,
-                modifier = Modifier.padding(contentPadding),
+                modifier = Modifier,
                 onBack = { activeEntryId = null },
                 onSave = { entry -> launchDatabaseAction { repository.saveEntry(entry) } },
                 onAddTask = { text ->
@@ -546,8 +663,14 @@ private fun FolioAppContent(
                 parentId = currentBundleId,
                 parentTitle = currentBundle?.title,
                 bundlePath = bundlePath,
-                modifier = Modifier.padding(contentPadding),
+                modifier = Modifier,
                 onCreate = { selected = Destination.Create },
+                onQuickCapture = { title ->
+                    launchDatabaseAction {
+                        activeEntryId = repository.createEntry(currentBundleId, EntryTypes.NOTE, title)
+                    }
+                },
+                onOpenFiles = { selected = Destination.Files },
                 onOpenBundle = { bundle, fromSearch ->
                     bundlePath = if (fromSearch) listOf(bundle.id) else bundlePath + bundle.id
                 },
@@ -555,6 +678,24 @@ private fun FolioAppContent(
                 onBack = { bundlePath = bundlePath.dropLast(1) },
                 onDeleteBundle = { bundleToDelete = it },
                 onDeleteEntry = { entryToDelete = it },
+                onArchiveBundle = { bundle, archived ->
+                    launchDatabaseAction { repository.setBundleArchived(bundle, archived) }
+                },
+                onArchiveEntry = { entry, archived ->
+                    launchDatabaseAction { repository.setEntryArchived(entry, archived) }
+                },
+                onMoveBundle = { bundle, targetId ->
+                    launchDatabaseAction { repository.moveBundle(bundle, targetId) }
+                },
+                onMoveEntry = { entry, targetId ->
+                    launchDatabaseAction { repository.moveEntry(entry, targetId) }
+                },
+                onDuplicateBundle = { bundle ->
+                    launchDatabaseAction { repository.duplicateBundle(bundle) }
+                },
+                onDuplicateEntry = { entry ->
+                    launchDatabaseAction { repository.duplicateEntry(entry) }
+                },
                 onPinBundle = { bundle, pinned ->
                     launchDatabaseAction { repository.setBundlePinned(bundle, pinned) }
                 },
@@ -582,7 +723,7 @@ private fun FolioAppContent(
             )
 
             selected == Destination.Create -> CreateScreen(
-                modifier = Modifier.padding(contentPadding),
+                modifier = Modifier,
                 parentTitle = currentBundle?.title,
                 onCreate = { kind ->
                     createKind = kind
@@ -592,7 +733,7 @@ private fun FolioAppContent(
 
             selected == Destination.Files -> FilesScreen(
                 repository = repository,
-                modifier = Modifier.padding(contentPadding),
+                modifier = Modifier,
                 onImport = { filePicker.launch(arrayOf("*/*")) },
                 onSaveRecording = { file, name ->
                     try {
@@ -653,7 +794,7 @@ private fun FolioAppContent(
 
             selected == Destination.Insights -> InsightsScreen(
                 repository = repository,
-                modifier = Modifier.padding(contentPadding),
+                modifier = Modifier,
                 onCreateTracker = { name, kind, unit, goal ->
                     launchDatabaseAction {
                         repository.addTracker(name, kind, unit, goal)
@@ -673,7 +814,7 @@ private fun FolioAppContent(
             )
 
             else -> SettingsScreen(
-                modifier = Modifier.padding(contentPadding),
+                modifier = Modifier,
                 themeMode = themeMode,
                 onThemeModeChange = onThemeModeChange,
                 accentColor = accentColor,
@@ -687,53 +828,74 @@ private fun FolioAppContent(
                     backupImportLauncher.launch(arrayOf("application/zip"))
                 },
             )
+        } }
         }
     }
 
     createKind?.let { kind ->
-        AlertDialog(
-            onDismissRequest = { createKind = null },
-            title = { Text("New ${kind.label.lowercase()}") },
-            text = {
+        ModalBottomSheet(onDismissRequest = { createKind = null }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .padding(horizontal = 22.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    "New ${kind.label.lowercase()}",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = newTitle,
                     onValueChange = { newTitle = it },
                     label = { Text("Name") },
+                    modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = newTitle.isNotBlank(),
-                    onClick = {
-                        val title = newTitle.trim()
-                        createKind = null
-                        launchDatabaseAction {
-                            if (kind == CreateKind.Bundle) {
-                                val id = repository.createBundle(currentBundleId, title)
-                                bundlePath = bundlePath + id
-                                selected = Destination.Home
-                            } else {
-                                val id = repository.createEntry(
-                                    currentBundleId,
-                                    kind.type!!,
-                                    title,
-                                )
-                                activeEntryId = id
-                                selected = Destination.Home
-                            }
-                        }
-                    },
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp, bottom = 22.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("Create")
+                    OutlinedButton(
+                        onClick = { createKind = null },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        Text("Cancel")
+                    }
+                    Button(
+                        enabled = newTitle.isNotBlank(),
+                        onClick = {
+                            val title = newTitle.trim()
+                            createKind = null
+                            launchDatabaseAction {
+                                if (kind == CreateKind.Bundle) {
+                                    val id = repository.createBundle(currentBundleId, title)
+                                    bundlePath = bundlePath + id
+                                    selected = Destination.Home
+                                } else {
+                                    val id = repository.createEntry(
+                                        currentBundleId,
+                                        kind.type!!,
+                                        title,
+                                    )
+                                    activeEntryId = id
+                                    selected = Destination.Home
+                                }
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        Text("Create")
+                    }
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { createKind = null }) {
-                    Text("Cancel")
-                }
-            },
-        )
+            }
+        }
     }
 
     bundleToEdit?.let { bundle ->
@@ -819,6 +981,7 @@ private fun FolioAppContent(
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun DirectoryScreen(
     repository: FolioRepository,
     parentId: Long?,
@@ -826,11 +989,19 @@ private fun DirectoryScreen(
     bundlePath: List<Long>,
     modifier: Modifier = Modifier,
     onCreate: () -> Unit,
+    onQuickCapture: (String) -> Unit,
+    onOpenFiles: () -> Unit,
     onOpenBundle: (BundleEntity, Boolean) -> Unit,
     onOpenEntry: (EntryEntity) -> Unit,
     onBack: () -> Unit,
     onDeleteBundle: (BundleEntity) -> Unit,
     onDeleteEntry: (EntryEntity) -> Unit,
+    onArchiveBundle: (BundleEntity, Boolean) -> Unit,
+    onArchiveEntry: (EntryEntity, Boolean) -> Unit,
+    onMoveBundle: (BundleEntity, Long?) -> Unit,
+    onMoveEntry: (EntryEntity, Long?) -> Unit,
+    onDuplicateBundle: (BundleEntity) -> Unit,
+    onDuplicateEntry: (EntryEntity) -> Unit,
     onPinBundle: (BundleEntity, Boolean) -> Unit,
     onPinEntry: (EntryEntity, Boolean) -> Unit,
     onRenameBundle: (BundleEntity) -> Unit,
@@ -846,10 +1017,24 @@ private fun DirectoryScreen(
     var query by rememberSaveable(parentId) { mutableStateOf("") }
     val searchBundles by repository.searchBundles(query).collectAsState(initial = emptyList())
     val searchEntries by repository.searchEntries(query).collectAsState(initial = emptyList())
+    val allEntriesFlow = remember(repository) { repository.searchEntries("") }
+    val allEntries by allEntriesFlow.collectAsState(initial = emptyList())
+    val allBundlesFlow = remember(repository) { repository.searchBundles("") }
+    val allActiveBundles by allBundlesFlow.collectAsState(initial = emptyList())
+    val archivedBundles by repository.observeArchivedBundles().collectAsState(initial = emptyList())
+    val archivedEntries by repository.observeArchivedEntries().collectAsState(initial = emptyList())
     val tagsFlow = remember(parentId) { parentId?.let(repository::observeTags) }
     val tags by tagsFlow?.collectAsState(initial = emptyList())
         ?: remember { mutableStateOf(emptyList()) }
     var manageTags by remember { mutableStateOf(false) }
+    var showSearch by rememberSaveable(parentId) { mutableStateOf(false) }
+    var showReminders by remember { mutableStateOf(false) }
+    var showArchive by remember { mutableStateOf(false) }
+    var movingBundle by remember { mutableStateOf<BundleEntity?>(null) }
+    var movingEntry by remember { mutableStateOf<EntryEntity?>(null) }
+    var homeFilter by rememberSaveable(parentId) { mutableStateOf("All") }
+    var compactHome by rememberSaveable { mutableStateOf(false) }
+    var quickCapture by rememberSaveable(parentId) { mutableStateOf("") }
     val isRoot = parentId == null
     val searching = query.isNotBlank()
     var dayAnchor by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -877,72 +1062,95 @@ private fun DirectoryScreen(
     }
     val todayTasks by todayTasksFlow?.collectAsState(initial = emptyList())
         ?: remember { mutableStateOf(emptyList()) }
+    val allReminders by repository.observeReminders().collectAsState(initial = emptyList())
+    val remindersByEntry = allEntries.associateBy { it.id }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp),
+            .padding(horizontal = 16.dp),
     ) {
-        BrandHeader()
-        Spacer(Modifier.height(28.dp))
-        if (!isRoot) {
-            TextButton(onClick = onBack, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-                Text("‹  All bundles", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+        AnimatedVisibility(
+            visible = true,
+            enter = fadeIn(tween(260)) + slideInVertically(tween(260)) { it / 24 },
+        ) {
+            Column {
+                HomeTopBar(
+                    onSearch = { showSearch = true },
+                    onReminders = { showReminders = true },
+                )
+                if (!isRoot) {
+                    TextButton(
+                        onClick = onBack,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            horizontal = 0.dp,
+                            vertical = 4.dp,
+                        ),
+                    ) {
+                        Text(
+                            "‹  All bundles",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                        )
+                    }
+                }
+                if (isRoot) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Your notes.",
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 34.sp,
+                            lineHeight = 38.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = (-1.6).sp,
+                        )
+                        HomeActionButton(
+                            glyph = if (compactHome) "▦" else "☷",
+                            label = "Switch layout",
+                            onClick = { compactHome = !compactHome },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        listOf("All", "Pinned", "Recent").forEach { filter ->
+                            HomeFilterPill(
+                                label = if (filter == "All") "All  ${bundles.size + entries.size}" else filter,
+                                selected = homeFilter == filter,
+                                onClick = { homeFilter = filter },
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = parentTitle ?: "Bundle",
+                        modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 32.sp,
+                        lineHeight = 37.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-1).sp,
+                    )
+                }
             }
-        } else {
-            Text(
-                text = "YOUR SPACE",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.6.sp,
-            )
         }
-        Spacer(Modifier.height(5.dp))
-        Text(
-            text = if (isRoot) "Your notes." else parentTitle ?: "Bundle",
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 32.sp,
-            lineHeight = 39.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.9).sp,
-        )
-        Spacer(Modifier.height(5.dp))
-        Text(
-            text = if (isRoot) {
-                "A little space for everything on your mind."
-            } else {
-                "Your bundles, notes, and lists."
-            },
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 14.sp,
-        )
-        Spacer(Modifier.height(15.dp))
-        OutlinedTextField(
-            value = query,
-            onValueChange = {
-                query = it
-                if (it.isNotBlank()) selectedTagId = null
-            },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search bundles and notes") },
-            singleLine = true,
-            shape = RoundedCornerShape(18.dp),
-        )
-        if (isRoot) {
-            Spacer(Modifier.height(12.dp))
-            TodayTasksCard(
-                tasks = todayTasks,
-                onOpenEntry = onOpenEntryById,
-                onComplete = onCompleteTodayTask,
-            )
-        }
+
         if (parentId != null) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp),
+                    .padding(top = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
@@ -968,7 +1176,7 @@ private fun DirectoryScreen(
                                         modifier = Modifier
                                             .size(8.dp)
                                             .clip(CircleShape)
-                                            .background(Color(android.graphics.Color.parseColor(tag.color))),
+                                            .background(safeColor(tag.color)),
                                     )
                                     Spacer(Modifier.width(5.dp))
                                     Text(tag.name)
@@ -986,20 +1194,102 @@ private fun DirectoryScreen(
                 }
             }
         }
-        Spacer(Modifier.height(24.dp))
 
-        SectionHeading(
-            title = if (searching) "Search results" else if (isRoot) "Your library" else "Inside this bundle",
-            trailing = if (searching) {
-                "${searchBundles.size + searchEntries.size} found"
-            } else {
-                when {
-                    bundles.isNotEmpty() -> "${bundles.size} bundles"
-                    entries.isNotEmpty() -> "${entries.size} items"
-                    else -> null
+        val showDashboard = isRoot && !searching && homeFilter == "All" && !compactHome
+        if (showDashboard) {
+            HomeBundleTiles(
+                repository = repository,
+                bundles = bundles.take(2),
+                onOpenBundle = { onOpenBundle(it, false) },
+                onOpenEntry = onOpenEntry,
+                onAddBundle = onCreate,
+                onOpenFiles = onOpenFiles,
+            )
+            Spacer(Modifier.height(10.dp))
+            HomeWidgets(
+                entries = allEntries,
+                todayTasks = todayTasks,
+                onOpenEntry = onOpenEntryById,
+                onCompleteTask = onCompleteTodayTask,
+            )
+            QuickCaptureRow(
+                value = quickCapture,
+                onValueChange = { quickCapture = it },
+                onOpenFiles = onOpenFiles,
+                onSave = {
+                    val title = quickCapture.trim()
+                    if (title.isNotEmpty()) {
+                        onQuickCapture(title)
+                        quickCapture = ""
+                    }
+                },
+            )
+            Spacer(Modifier.height(18.dp))
+        }
+
+        val visibleBundles = when {
+            searching -> searchBundles
+            isRoot && homeFilter == "Pinned" -> bundles.filter { it.pinned }
+            isRoot && homeFilter == "Recent" ->
+                bundles.sortedByDescending { it.updatedAt }.take(12)
+            showDashboard -> bundles.drop(2)
+            else -> bundles
+        }
+        val visibleEntries = when {
+            searching -> searchEntries
+            isRoot && homeFilter == "Pinned" -> entries.filter { it.pinned }
+            isRoot && homeFilter == "Recent" ->
+                entries.sortedByDescending { it.updatedAt }.take(12)
+            else -> entries
+        }
+        val sectionTitle = when {
+            searching -> "Search results"
+            isRoot && homeFilter == "Pinned" -> "Pinned"
+            isRoot && homeFilter == "Recent" -> "Recent"
+            isRoot -> "Library"
+            else -> "Inside this bundle"
+        }
+        val sectionTrailing = if (searching) {
+            "${searchBundles.size + searchEntries.size} found"
+        } else {
+            when {
+                visibleBundles.isNotEmpty() -> "${visibleBundles.size} bundles"
+                visibleEntries.isNotEmpty() -> "${visibleEntries.size} items"
+                else -> null
+            }
+        }
+        if (isRoot && !searching) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    sectionTitle,
+                    modifier = Modifier.weight(1f),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                sectionTrailing?.let {
+                    Text(
+                        it,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 11.sp,
+                    )
                 }
-            },
-        )
+                TextButton(
+                    onClick = { showArchive = true },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                        horizontal = 8.dp,
+                        vertical = 4.dp,
+                    ),
+                ) {
+                    Text("Archive", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
+                }
+            }
+        } else {
+            SectionHeading(sectionTitle, sectionTrailing)
+        }
         Spacer(Modifier.height(10.dp))
 
         if (searching) {
@@ -1011,69 +1301,64 @@ private fun DirectoryScreen(
                     fontSize = 14.sp,
                 )
             }
-            searchBundles.forEach { bundle ->
-                BundleRow(
-                    bundle = bundle,
-                    depth = 0,
-                    onClick = { onOpenBundle(bundle, true) },
-                    onDelete = { onDeleteBundle(bundle) },
-                    onPin = { onPinBundle(bundle, !bundle.pinned) },
-                    onRename = { onRenameBundle(bundle) },
-                )
-                Spacer(Modifier.height(8.dp))
-            }
-            searchEntries.forEach { entry ->
-                EntryRow(
-                    entry = entry,
-                    onClick = { onOpenEntry(entry) },
-                    onDelete = { onDeleteEntry(entry) },
-                    onPin = { onPinEntry(entry, !entry.pinned) },
-                )
-                Spacer(Modifier.height(8.dp))
-            }
-        } else if (bundles.isEmpty() && entries.isEmpty()) {
+        } else if (visibleBundles.isEmpty() && visibleEntries.isEmpty() && bundles.isEmpty() && entries.isEmpty()) {
             EmptyLibraryCard(isRoot)
             Spacer(Modifier.height(12.dp))
             Button(
                 onClick = onCreate,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
             ) {
                 Text(if (isRoot) "Create your first item" else "Add to this bundle")
             }
-        } else {
-            bundles.forEach { bundle ->
+        } else if (visibleBundles.isEmpty() && visibleEntries.isEmpty()) {
+            Text(
+                text = if (homeFilter == "Pinned") "Nothing pinned yet." else "Nothing here yet.",
+                modifier = Modifier.padding(vertical = 18.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp,
+            )
+        }
+        visibleBundles.forEachIndexed { index, bundle ->
+            AnimatedVisibility(
+                visible = true,
+                enter = fadeIn(tween(220, delayMillis = (index * 28).coerceAtMost(140))) +
+                    slideInVertically(tween(220, delayMillis = (index * 28).coerceAtMost(140))) { it / 24 },
+            ) {
                 BundleRow(
                     bundle = bundle,
                     depth = bundlePath.size,
-                    onClick = { onOpenBundle(bundle, false) },
+                    onClick = { onOpenBundle(bundle, searching) },
                     onDelete = { onDeleteBundle(bundle) },
                     onPin = { onPinBundle(bundle, !bundle.pinned) },
                     onRename = { onRenameBundle(bundle) },
+                    onMove = { movingBundle = bundle },
+                    onDuplicate = { onDuplicateBundle(bundle) },
+                    onArchive = { onArchiveBundle(bundle, true) },
                 )
-                Spacer(Modifier.height(8.dp))
             }
-            entries.forEach { entry ->
+            Spacer(Modifier.height(6.dp))
+        }
+        visibleEntries.forEachIndexed { index, entry ->
+            AnimatedVisibility(
+                visible = true,
+                enter = fadeIn(tween(220, delayMillis = (index * 28).coerceAtMost(140))) +
+                    slideInVertically(tween(220, delayMillis = (index * 28).coerceAtMost(140))) { it / 24 },
+            ) {
                 EntryRow(
                     entry = entry,
                     onClick = { onOpenEntry(entry) },
                     onDelete = { onDeleteEntry(entry) },
                     onPin = { onPinEntry(entry, !entry.pinned) },
+                    onMove = { movingEntry = entry },
+                    onDuplicate = { onDuplicateEntry(entry) },
+                    onArchive = { onArchiveEntry(entry, true) },
                 )
-                Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.height(4.dp))
-            Button(
-                onClick = onCreate,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-            ) {
-                Text("Add to ${if (isRoot) "Home" else "bundle"}")
-            }
+            Spacer(Modifier.height(6.dp))
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(104.dp))
     }
 
     val bundleIdForTags = parentId
@@ -1090,6 +1375,1170 @@ private fun DirectoryScreen(
             },
         )
     }
+
+    if (showSearch) {
+        ModalBottomSheet(onDismissRequest = { showSearch = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 620.dp)
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+                    .padding(horizontal = 20.dp),
+            ) {
+                Text(
+                    "Search",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = {
+                        query = it
+                        if (it.isNotBlank()) selectedTagId = null
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                    placeholder = { Text("Search bundles and notes") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(18.dp),
+                )
+                if (query.isBlank()) {
+                    Text(
+                        "Search all your bundles, notes, and lists.",
+                        modifier = Modifier.padding(vertical = 14.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                    )
+                } else if (searchBundles.isEmpty() && searchEntries.isEmpty()) {
+                    Text(
+                        "No matches for “${query.trim()}”.",
+                        modifier = Modifier.padding(vertical = 18.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                    )
+                } else {
+                    searchBundles.take(8).forEach { bundle ->
+                        TextButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                showSearch = false
+                                query = ""
+                                onOpenBundle(bundle, true)
+                            },
+                        ) {
+                            Text(
+                                "▱  ${bundle.title}",
+                                modifier = Modifier.fillMaxWidth(),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                    searchEntries.take(12).forEach { entry ->
+                        TextButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                showSearch = false
+                                query = ""
+                                onOpenEntry(entry)
+                            },
+                        ) {
+                            Text(
+                                "▤  ${entry.title}",
+                                modifier = Modifier.fillMaxWidth(),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+    }
+
+    if (showReminders) {
+        ModalBottomSheet(onDismissRequest = { showReminders = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 620.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp),
+            ) {
+                Text(
+                    "Reminders",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                val upcoming = allReminders
+                    .filter { it.enabled }
+                    .sortedBy { it.scheduledAt }
+                if (upcoming.isEmpty()) {
+                    Text(
+                        "No reminders yet. Add one from a note or checklist.",
+                        modifier = Modifier.padding(vertical = 14.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    upcoming.take(12).forEach { reminder ->
+                        val entry = remindersByEntry[reminder.entryId]
+                        TextButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = entry != null,
+                            onClick = {
+                                showReminders = false
+                                entry?.let(onOpenEntry)
+                            },
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.Start,
+                            ) {
+                                Text(
+                                    entry?.title ?: "Reminder",
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    java.text.SimpleDateFormat(
+                                        "EEE, d MMM · HH:mm",
+                                        Locale.getDefault(),
+                                    ).format(Date(reminder.scheduledAt)),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 12.sp,
+                                )
+                            }
+                        }
+                    }
+
+                    if (showArchive) {
+                        ArchiveSheet(
+                            bundles = archivedBundles,
+                            entries = archivedEntries,
+                            onDismiss = { showArchive = false },
+                            onRestoreBundle = { onArchiveBundle(it, false) },
+                            onRestoreEntry = { onArchiveEntry(it, false) },
+                            onDeleteBundle = {
+                                showArchive = false
+                                onDeleteBundle(it)
+                            },
+                            onDeleteEntry = {
+                                showArchive = false
+                                onDeleteEntry(it)
+                            },
+                        )
+                    }
+
+                    if (movingBundle != null || movingEntry != null) {
+                        MoveDestinationSheet(
+                            bundles = allActiveBundles,
+                            currentParentId = movingBundle?.parentId ?: movingEntry?.bundleId,
+                            sourceBundleId = movingBundle?.id,
+                            title = if (movingBundle != null) "Move bundle" else "Move item",
+                            onDismiss = {
+                                movingBundle = null
+                                movingEntry = null
+                            },
+                            onSelect = { targetId ->
+                                movingBundle?.let { onMoveBundle(it, targetId) }
+                                movingEntry?.let { onMoveEntry(it, targetId) }
+                                movingBundle = null
+                                movingEntry = null
+                            },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun ArchiveSheet(
+    bundles: List<BundleEntity>,
+    entries: List<EntryEntity>,
+    onDismiss: () -> Unit,
+    onRestoreBundle: (BundleEntity) -> Unit,
+    onRestoreEntry: (EntryEntity) -> Unit,
+    onDeleteBundle: (BundleEntity) -> Unit,
+    onDeleteEntry: (EntryEntity) -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 620.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+        ) {
+            Text(
+                "Archive",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            if (bundles.isEmpty() && entries.isEmpty()) {
+                Text(
+                    "Archived bundles and items will appear here. You can restore them anytime.",
+                    modifier = Modifier.padding(vertical = 14.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp,
+                )
+            }
+            bundles.forEach { bundle ->
+                ArchivedItemRow(
+                    title = bundle.title,
+                    subtitle = "Bundle",
+                    onRestore = { onRestoreBundle(bundle) },
+                    onDelete = { onDeleteBundle(bundle) },
+                )
+            }
+            entries.forEach { entry ->
+                ArchivedItemRow(
+                    title = entry.title.ifBlank { "Untitled" },
+                    subtitle = when (entry.type) {
+                        EntryTypes.CHECKLIST -> "Checklist"
+                        EntryTypes.NUMBERED_LIST -> "Numbered list"
+                        EntryTypes.CANVAS -> "Canvas"
+                        else -> "Note"
+                    },
+                    onRestore = { onRestoreEntry(entry) },
+                    onDelete = { onDeleteEntry(entry) },
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun ArchivedItemRow(
+    title: String,
+    subtitle: String,
+    onRestore: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                title,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+            Text(
+                subtitle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.sp,
+            )
+        }
+        TextButton(onClick = onRestore) { Text("Restore", fontSize = 12.sp) }
+        TextButton(onClick = onDelete) {
+            Text("Delete", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun MoveDestinationSheet(
+    bundles: List<BundleEntity>,
+    currentParentId: Long?,
+    sourceBundleId: Long?,
+    title: String,
+    onDismiss: () -> Unit,
+    onSelect: (Long?) -> Unit,
+) {
+    val bundleMap = remember(bundles) { bundles.associateBy { it.id } }
+    val destinations = remember(bundles, currentParentId, sourceBundleId) {
+        bundles.filter { candidate ->
+            if (candidate.id == currentParentId || candidate.id == sourceBundleId) {
+                false
+            } else {
+                var ancestorId = candidate.parentId
+                var isDescendant = false
+                val visited = mutableSetOf<Long>()
+                while (ancestorId != null && visited.add(ancestorId)) {
+                    if (ancestorId == sourceBundleId) {
+                        isDescendant = true
+                        break
+                    }
+                    ancestorId = bundleMap[ancestorId]?.parentId
+                }
+                !isDescendant
+            }
+        }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 620.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+        ) {
+            Text(
+                title,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "Choose a destination. Moving keeps the item’s saved content.",
+                modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+            )
+            if (currentParentId != null) {
+                TextButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onSelect(null) },
+                ) {
+                    Text(
+                        "⌂   Home",
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+            if (destinations.isEmpty() && currentParentId == null) {
+                Text(
+                    "No other bundle destinations are available.",
+                    modifier = Modifier.padding(vertical = 14.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp,
+                )
+            }
+            destinations.forEach { bundle ->
+                var depth = 0
+                var parent = bundleMap[bundle.parentId]
+                while (parent != null && depth < bundles.size) {
+                    depth += 1
+                    parent = bundleMap[parent.parentId]
+                }
+                TextButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onSelect(bundle.id) },
+                ) {
+                    Text(
+                        "${"  ".repeat(depth)}▱   ${bundle.title}",
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun HomeTopBar(
+    onSearch: () -> Unit,
+    onReminders: () -> Unit,
+) {
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    val greeting = when {
+        hour < 12 -> "Good morning"
+        hour < 18 -> "Good afternoon"
+        else -> "Good evening"
+    }
+    val date = java.text.SimpleDateFormat("EEEE d MMM", Locale.getDefault()).format(Date())
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(58.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(27.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "f",
+                color = MaterialTheme.colorScheme.onPrimary,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.ExtraBold,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                greeting,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 10.sp,
+                lineHeight = 12.sp,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                date,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 11.sp,
+                lineHeight = 13.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        HomeActionButton(glyph = "search", label = "Search", onClick = onSearch)
+        Spacer(Modifier.width(6.dp))
+        HomeActionButton(glyph = "reminders", label = "Reminders", onClick = onReminders)
+    }
+}
+
+@Composable
+private fun HomeActionButton(
+    glyph: String,
+    label: String,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = tween(150),
+        label = "home-action-press",
+    )
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (glyph == "search" || glyph == "reminders" || glyph == "record") {
+            val iconColor = MaterialTheme.colorScheme.onSurface
+            Canvas(Modifier.size(18.dp)) {
+                val stroke = 1.8.dp.toPx()
+                when (glyph) {
+                    "search" -> {
+                        drawCircle(
+                            color = iconColor,
+                            radius = size.minDimension * 0.28f,
+                            center = Offset(size.width * 0.42f, size.height * 0.42f),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(stroke),
+                        )
+                        drawLine(
+                            color = iconColor,
+                            start = Offset(size.width * 0.62f, size.height * 0.62f),
+                            end = Offset(size.width * 0.88f, size.height * 0.88f),
+                            strokeWidth = stroke,
+                        )
+                    }
+                    "reminders" -> {
+                        drawArc(
+                            color = iconColor,
+                            startAngle = 205f,
+                            sweepAngle = 130f,
+                            useCenter = false,
+                            topLeft = Offset(size.width * 0.2f, size.height * 0.12f),
+                            size = Size(size.width * 0.6f, size.height * 0.68f),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(stroke),
+                        )
+                        drawLine(
+                            color = iconColor,
+                            start = Offset(size.width * 0.2f, size.height * 0.68f),
+                            end = Offset(size.width * 0.8f, size.height * 0.68f),
+                            strokeWidth = stroke,
+                        )
+                        drawLine(
+                            color = iconColor,
+                            start = Offset(size.width * 0.5f, size.height * 0.8f),
+                            end = Offset(size.width * 0.5f, size.height * 0.9f),
+                            strokeWidth = stroke,
+                        )
+                    }
+                    else -> {
+                        drawRoundRect(
+                            color = iconColor,
+                            topLeft = Offset(size.width * 0.38f, size.height * 0.08f),
+                            size = Size(size.width * 0.24f, size.height * 0.52f),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(stroke * 2),
+                        )
+                        drawArc(
+                            color = iconColor,
+                            startAngle = 0f,
+                            sweepAngle = 180f,
+                            useCenter = false,
+                            topLeft = Offset(size.width * 0.22f, size.height * 0.22f),
+                            size = Size(size.width * 0.56f, size.height * 0.55f),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(stroke),
+                        )
+                        drawLine(
+                            color = iconColor,
+                            start = Offset(size.width * 0.5f, size.height * 0.76f),
+                            end = Offset(size.width * 0.5f, size.height * 0.94f),
+                            strokeWidth = stroke,
+                        )
+                    }
+                }
+            }
+        } else {
+            Text(
+                glyph,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeFilterPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val container by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        animationSpec = tween(180),
+        label = "home-filter",
+    )
+    val content by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(180),
+        label = "home-filter-content",
+    )
+    Surface(
+        modifier = Modifier.clip(CircleShape).clickable(onClick = onClick),
+        shape = CircleShape,
+        color = container,
+    ) {
+        Text(
+            label,
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+            color = content,
+            fontSize = 11.sp,
+            lineHeight = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+private fun HomeBundleTiles(
+    repository: FolioRepository,
+    bundles: List<BundleEntity>,
+    onOpenBundle: (BundleEntity) -> Unit,
+    onOpenEntry: (EntryEntity) -> Unit,
+    onAddBundle: () -> Unit,
+    onOpenFiles: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        if (bundles.isEmpty()) {
+            HomeAddBundleTile(
+                modifier = Modifier.weight(1f).height(230.dp),
+                title = "Start your library",
+                onClick = onAddBundle,
+            )
+        } else {
+            HomeBundleTile(
+                repository = repository,
+                bundle = bundles.first(),
+                modifier = Modifier.weight(1f).height(230.dp),
+                onOpenBundle = onOpenBundle,
+                onOpenEntry = onOpenEntry,
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            if (bundles.size > 1) {
+                HomeCoverBundleTile(
+                    bundle = bundles[1],
+                    modifier = Modifier.height(157.dp),
+                    onClick = { onOpenBundle(bundles[1]) },
+                )
+            } else {
+                HomeAddBundleTile(
+                    modifier = Modifier.height(157.dp),
+                    title = if (bundles.isEmpty()) "Make a bundle" else "Add another bundle",
+                    onClick = onAddBundle,
+                )
+            }
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .clickable(onClick = onOpenFiles),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "▤",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Your files",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeBundleTile(
+    repository: FolioRepository,
+    bundle: BundleEntity,
+    modifier: Modifier,
+    onOpenBundle: (BundleEntity) -> Unit,
+    onOpenEntry: (EntryEntity) -> Unit,
+) {
+    val childBundles by repository.observeBundles(bundle.id).collectAsState(initial = emptyList())
+    val childEntries by repository.observeEntries(bundle.id).collectAsState(initial = emptyList())
+    val tone = bundleTone(bundle.color)
+    val paper = MaterialTheme.colorScheme.background
+    val shortcuts = buildList<Pair<String, () -> Unit>> {
+        childBundles.take(3).forEach { child ->
+            add(child.title to { onOpenBundle(child) })
+        }
+        if (size < 3) {
+            childEntries.take(3 - size).forEach { entry ->
+                add(entry.title to { onOpenEntry(entry) })
+            }
+        }
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(21.dp),
+        color = blendColors(tone, paper, 0.16f),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = { onOpenBundle(bundle) }),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .border(2.dp, tone, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(tone),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                Text("›", color = tone, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(
+                bundle.title,
+                modifier = Modifier
+                    .padding(top = 4.dp, bottom = 7.dp)
+                    .graphicsLayer(rotationZ = -3f)
+                    .clickable { onOpenBundle(bundle) },
+                color = tone,
+                fontSize = 23.sp,
+                lineHeight = 26.sp,
+                fontFamily = FontFamily.Cursive,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+            if (shortcuts.isEmpty()) {
+                Text(
+                    if (bundle.description.isBlank()) "Open to add notes and lists" else bundle.description,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    maxLines = 2,
+                )
+            } else {
+                shortcuts.forEachIndexed { index, shortcut ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.78f))
+                            .clickable(onClick = shortcut.second)
+                            .padding(horizontal = 7.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(tone),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            shortcut.first,
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp,
+                            maxLines = 1,
+                        )
+                        if (index == 0) {
+                            Text("›", color = tone, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeCoverBundleTile(
+    bundle: BundleEntity,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val tone = bundleTone(bundle.color)
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(21.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(21.dp),
+        color = blendColors(tone, MaterialTheme.colorScheme.background, 0.25f),
+    ) {
+        Column(
+            modifier = Modifier.padding(13.dp),
+            verticalArrangement = Arrangement.Bottom,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(23.dp)
+                    .border(2.dp, tone, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(9.dp).clip(CircleShape).background(tone))
+            }
+            Spacer(Modifier.weight(1f))
+            Text(
+                bundle.title,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 18.sp,
+                lineHeight = 21.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 2,
+            )
+            Text(
+                bundle.description.ifBlank { "Open bundle" },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 10.sp,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeAddBundleTile(
+    modifier: Modifier,
+    title: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(21.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(21.dp),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.Start,
+        ) {
+            Text("+", color = MaterialTheme.colorScheme.primary, fontSize = 28.sp, lineHeight = 30.sp)
+            Spacer(Modifier.height(5.dp))
+            Text(
+                title,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "Notes, lists, and more",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 10.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickCaptureRow(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onOpenFiles: () -> Unit,
+    onSave: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier.weight(1f).padding(start = 10.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        "What's on your mind?",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 13.sp,
+                    ),
+                )
+            }
+            HomeActionButton(glyph = "record", label = "Record voice", onClick = onOpenFiles)
+            Spacer(Modifier.width(5.dp))
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (value.isBlank()) MaterialTheme.colorScheme.outlineVariant
+                        else MaterialTheme.colorScheme.primary,
+                    )
+                    .clickable(enabled = value.isNotBlank(), onClick = onSave),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "↑",
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeWidgets(
+    entries: List<EntryEntity>,
+    todayTasks: List<TodayTaskRow>,
+    onOpenEntry: (Long) -> Unit,
+    onCompleteTask: (Long) -> Unit,
+) {
+    val activity = remember(entries) { activityCounts(entries, 49) }
+    val recentNotes = remember(entries) {
+        entries
+            .filter { it.type == EntryTypes.NOTE }
+            .sortedByDescending { it.updatedAt }
+            .take(2)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            HomeActivityWidget(activity.takeLast(7), Modifier.weight(1f))
+            HomeHeatmapWidget(activity, Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            HomeTodayWidget(
+                todayTasks,
+                Modifier.weight(1f),
+                onOpenEntry,
+                onCompleteTask,
+            )
+            HomeRecentNotesWidget(
+                recentNotes,
+                Modifier.weight(1f),
+                onOpenEntry,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeActivityWidget(
+    values: List<Int>,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.height(112.dp),
+        shape = RoundedCornerShape(19.dp),
+        color = blendColors(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.background, 0.12f),
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text(
+                "Activity",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(7.dp))
+            if (values.none { it > 0 }) {
+                Text(
+                    "No activity yet",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 10.sp,
+                )
+            } else {
+                val maxValue = (values.maxOrNull() ?: 1).coerceAtLeast(1)
+                val barColor = MaterialTheme.colorScheme.primary
+                Canvas(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .padding(horizontal = 2.dp),
+                ) {
+                    val gap = size.width * 0.07f
+                    val barWidth = (size.width - gap * (values.size - 1)) / values.size
+                    values.forEachIndexed { index, value ->
+                        val height = size.height * (value.toFloat() / maxValue).coerceAtLeast(0.08f)
+                        drawRoundRect(
+                            color = barColor,
+                            topLeft = Offset(index * (barWidth + gap), size.height - height),
+                            size = Size(barWidth, height),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeHeatmapWidget(
+    values: List<Int>,
+    modifier: Modifier = Modifier,
+) {
+    val maxValue = (values.maxOrNull() ?: 0).coerceAtLeast(1)
+    val accent = MaterialTheme.colorScheme.primary
+    val paper = MaterialTheme.colorScheme.background
+    Surface(
+        modifier = modifier.height(112.dp),
+        shape = RoundedCornerShape(19.dp),
+        color = blendColors(accent, paper, 0.12f),
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text(
+                "Activity map",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(6.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                values.chunked(7).forEach { week ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        week.forEach { value ->
+                            val tint = if (value == 0) {
+                                MaterialTheme.colorScheme.surface
+                            } else {
+                                blendColors(accent, paper, 0.28f + 0.68f * value / maxValue)
+                            }
+                            Box(
+                                Modifier
+                                    .size(7.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(tint),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeTodayWidget(
+    tasks: List<TodayTaskRow>,
+    modifier: Modifier,
+    onOpenEntry: (Long) -> Unit,
+    onCompleteTask: (Long) -> Unit,
+) {
+    Surface(
+        modifier = modifier.height(122.dp),
+        shape = RoundedCornerShape(19.dp),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(Modifier.padding(10.dp)) {
+            Text(
+                "Today",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            if (tasks.isEmpty()) {
+                Text(
+                    "Nothing due today",
+                    modifier = Modifier.padding(top = 8.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 10.sp,
+                )
+            } else {
+                tasks.take(2).forEach { task ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenEntry(task.entryId) }
+                            .padding(top = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            checked = false,
+                            onCheckedChange = { onCompleteTask(task.checklistItemId) },
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                task.text,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 9.sp,
+                                lineHeight = 11.sp,
+                                maxLines = 1,
+                            )
+                            Text(
+                                task.sourceTitle,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 8.sp,
+                                lineHeight = 10.sp,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeRecentNotesWidget(
+    notes: List<EntryEntity>,
+    modifier: Modifier,
+    onOpenEntry: (Long) -> Unit,
+) {
+    Surface(
+        modifier = modifier.height(122.dp),
+        shape = RoundedCornerShape(19.dp),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(Modifier.padding(10.dp)) {
+            Text(
+                "Recent notes",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            if (notes.isEmpty()) {
+                Text(
+                    "Your notes will show up here",
+                    modifier = Modifier.padding(top = 8.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 10.sp,
+                )
+            } else {
+                notes.forEach { entry ->
+                    Text(
+                        entry.title.ifBlank { "Untitled" },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onOpenEntry(entry.id) }
+                            .padding(vertical = 5.dp),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun activityCounts(entries: List<EntryEntity>, days: Int): List<Int> {
+    val dayFormat = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    val dayKeys = (days - 1 downTo 0).map { offset ->
+        Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -offset) }
+            .let { dayFormat.format(it.time) }
+    }
+    val counts = entries.groupingBy { dayFormat.format(Date(it.updatedAt)) }.eachCount()
+    return dayKeys.map { counts[it] ?: 0 }
+}
+
+private fun safeColor(hex: String): Color =
+    try {
+        Color(android.graphics.Color.parseColor(hex))
+    } catch (_: IllegalArgumentException) {
+        Color(0xFF164C39)
+    }
+
+@Composable
+private fun bundleTone(hex: String): Color {
+    val tone = safeColor(hex)
+    return if (MaterialTheme.colorScheme.background.luminance() < 0.3f) {
+        blendColors(tone, Color.White, 0.52f)
+    } else {
+        tone
+    }
+}
+
+private fun blendColors(foreground: Color, background: Color, amount: Float): Color {
+    val fraction = amount.coerceIn(0f, 1f)
+    return Color(
+        red = foreground.red * fraction + background.red * (1f - fraction),
+        green = foreground.green * fraction + background.green * (1f - fraction),
+        blue = foreground.blue * fraction + background.blue * (1f - fraction),
+        alpha = 1f,
+    )
 }
 
 @Composable
@@ -1169,41 +2618,64 @@ private fun BundleRow(
     onDelete: () -> Unit,
     onPin: () -> Unit,
     onRename: () -> Unit,
+    onMove: () -> Unit,
+    onDuplicate: () -> Unit,
+    onArchive: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    val tone = bundleTone(bundle.color)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.985f else 1f,
+        animationSpec = tween(150),
+        label = "bundle-card-press",
+    )
     Surface(
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(17.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = blendColors(tone, MaterialTheme.colorScheme.background, 0.12f),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(start = 13.dp, end = 5.dp, top = 7.dp, bottom = 7.dp),
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                .padding(start = 12.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                    .size(26.dp)
+                    .border(2.dp, tone, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("▱", color = MaterialTheme.colorScheme.primary, fontSize = 23.sp)
+                Box(
+                    Modifier
+                        .size(11.dp)
+                        .clip(CircleShape)
+                        .background(tone),
+                )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = bundle.title,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
                 )
                 Text(
-                    text = if (depth == 0) "Bundle" else "Nested bundle",
+                    text = bundle.description.ifBlank {
+                        if (depth == 0) "Bundle" else "Nested bundle"
+                    },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
+                    fontSize = 10.sp,
+                    maxLines = 1,
                 )
             }
             Box {
@@ -1229,6 +2701,27 @@ private fun BundleRow(
                         },
                     )
                     DropdownMenuItem(
+                        text = { Text("Move bundle") },
+                        onClick = {
+                            menuOpen = false
+                            onMove()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Duplicate bundle") },
+                        onClick = {
+                            menuOpen = false
+                            onDuplicate()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Archive bundle") },
+                        onClick = {
+                            menuOpen = false
+                            onArchive()
+                        },
+                    )
+                    DropdownMenuItem(
                         text = { Text("Delete bundle") },
                         onClick = {
                             menuOpen = false
@@ -1247,47 +2740,79 @@ private fun EntryRow(
     onClick: () -> Unit,
     onDelete: () -> Unit,
     onPin: () -> Unit,
+    onMove: () -> Unit,
+    onDuplicate: () -> Unit,
+    onArchive: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.985f else 1f,
+        animationSpec = tween(150),
+        label = "entry-card-press",
+    )
     val typeLabel = when (entry.type) {
         EntryTypes.CHECKLIST -> "Checklist"
         EntryTypes.NUMBERED_LIST -> "Numbered list"
+        EntryTypes.CANVAS -> "Canvas"
         else -> "Note"
     }
     Surface(
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(17.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = blendColors(
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.background,
+            0.14f,
+        ),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(start = 13.dp, end = 5.dp, top = 7.dp, bottom = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.Top,
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFFF2F1EA)),
+                    .padding(top = 2.dp)
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = if (entry.type == EntryTypes.CHECKLIST) "☑" else "▤",
+                    text = when (entry.type) {
+                        EntryTypes.CHECKLIST -> "✓"
+                        EntryTypes.CANVAS -> "✎"
+                        else -> "▤"
+                    },
                     color = MaterialTheme.colorScheme.primary,
-                    fontSize = 20.sp,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = entry.title.ifBlank { "Untitled" },
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
                 )
-                Text(typeLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                Text(
+                    text = entry.body.trim().ifBlank { typeLabel },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    maxLines = 2,
+                )
             }
             Box {
                 TextButton(onClick = { menuOpen = true }) {
@@ -1302,6 +2827,27 @@ private fun EntryRow(
                         onClick = {
                             menuOpen = false
                             onPin()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Move item") },
+                        onClick = {
+                            menuOpen = false
+                            onMove()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Duplicate item") },
+                        onClick = {
+                            menuOpen = false
+                            onDuplicate()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Archive item") },
+                        onClick = {
+                            menuOpen = false
+                            onArchive()
                         },
                     )
                     DropdownMenuItem(
@@ -2581,7 +4127,7 @@ private fun SettingsScreen(
         Spacer(Modifier.height(10.dp))
         SettingsCard(
             title = "Backup and restore",
-            message = "Backups include your database and appearance settings, not attachment bytes or voice recordings. Keep imported files at their original Android storage locations.",
+            message = "Backups include your database, appearance settings, and attached files. Each attachment is limited to 512 MB and total attachments to 1 GB. Restore copies files into Folio’s private storage.",
             onExport = onExportBackup,
             onImport = { confirmRestore = true },
         )

@@ -20,7 +20,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TrackerLogEntity::class,
         CanvasEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class FolioDatabase : RoomDatabase() {
@@ -41,6 +41,7 @@ abstract class FolioDatabase : RoomDatabase() {
                     MIGRATION_2_3,
                     MIGRATION_3_4,
                     MIGRATION_4_5,
+                                    MIGRATION_5_6,
                 ).build().also { instance = it }
             }
 
@@ -150,5 +151,22 @@ abstract class FolioDatabase : RoomDatabase() {
                 )
             }
         }
+
+                private val MIGRATION_5_6 = object : Migration(5, 6) {
+                    override fun migrate(db: SupportSQLiteDatabase) {
+                        db.execSQL(
+                            "ALTER TABLE `bundles` ADD COLUMN `workflowTagId` INTEGER",
+                        )
+                        db.execSQL(
+                            "ALTER TABLE `bundles` ADD COLUMN `completionTagId` INTEGER",
+                        )
+                        db.execSQL(
+                            "CREATE INDEX IF NOT EXISTS `index_bundles_workflowTagId` ON `bundles` (`workflowTagId`)",
+                        )
+                        db.execSQL(
+                            "CREATE INDEX IF NOT EXISTS `index_bundles_completionTagId` ON `bundles` (`completionTagId`)",
+                        )
+                    }
+                }
     }
 }

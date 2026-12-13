@@ -3,6 +3,7 @@ package com.foliospace.data
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import androidx.core.content.FileProvider
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -15,7 +16,10 @@ import org.json.JSONObject
 object FolioBackup {
     private const val DATABASE_ENTRY = "folio.db"
     private const val PREFERENCES_ENTRY = "preferences.json"
+    private const val ATTACHMENT_PREFIX = "attachments/"
     private const val MAX_BACKUP_DATABASE_BYTES = 512L * 1024L * 1024L
+    private const val MAX_ATTACHMENT_BYTES = 512L * 1024L * 1024L
+    private const val MAX_BACKUP_MEDIA_BYTES = 1024L * 1024L * 1024L
     private const val MAX_PREFERENCES_BYTES = 16L * 1024L
 
     fun export(context: Context, destination: Uri) {
@@ -39,6 +43,34 @@ object FolioBackup {
                 FileInputStream(snapshotFile).use { it.copyTo(zip) }
                 zip.closeEntry()
 
+                var mediaBytes = 0L
+                database.openHelper.readableDatabase.query(
+                    "SELECT id, uri, name FROM attachments ORDER BY id",
+                ).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getLong(0)
+                        val uri = Uri.parse(cursor.getString(1))
+                        val name = cursor.getString(2)
+                        val input = context.contentResolver.openInputStream(uri)
+                            ?: error("Folio could not read attachment “$name” for this backup.")
+                        zip.putNextEntry(ZipEntry("$ATTACHMENT_PREFIX$id.bin"))
+                        val allowedBytes = minOf(
+                            MAX_ATTACHMENT_BYTES,
+                            MAX_BACKUP_MEDIA_BYTES - mediaBytes,
+                        )
+                        val copied = input.use {
+                            copyWithLimit(
+                                input = it,
+                                output = zip,
+                                limit = allowedBytes,
+                                label = "Attachment “$name”",
+                            )
+                        }
+                        mediaBytes += copied
+                        zip.closeEntry()
+                    }
+                }
+
                 val preferences = context.getSharedPreferences(
                     "folio_preferences",
                     Context.MODE_PRIVATE,
@@ -46,7 +78,7 @@ object FolioBackup {
                 val preferenceData = JSONObject()
                     .put("theme", preferences.getString("theme", "system"))
                     .put("accent", preferences.getString("accent", "#164C39"))
-                    .put("background", preferences.getString("background", "#F7F8F6"))
+                    .put("background", preferences.getString("background", "#FFFFFF"))
                     .toString()
                     .toByteArray(Charsets.UTF_8)
                 zip.putNextEntry(ZipEntry(PREFERENCES_ENTRY))
@@ -63,6 +95,10 @@ object FolioBackup {
         val stagingFile = File(context.cacheDir, "folio-restore-staging.db")
         var restoredPreferences: JSONObject? = null
         var databaseBytes = 0L
+        var mediaBytes = 0L
+        val restoredMedia = linkedMapOf<Long, File>()
+        val installedMedia = mutableListOf<File>()
+        var restoreCommitted = false
 
         try {
             val input = context.contentResolver.openInputStream(source)
@@ -98,6 +134,35 @@ object FolioBackup {
                             }
                             restoredPreferences = JSONObject(bytes.toString(Charsets.UTF_8.name()))
                         }
+                        else -> if (entry.name.startsWith(ATTACHMENT_PREFIX)) {
+                            val idText = entry.name
+                                .removePrefix(ATTACHMENT_PREFIX)
+                                .removeSuffix(".bin")
+                            val attachmentId = idText.toLongOrNull()
+                            require(attachmentId != null && attachmentId > 0) {
+                                "The backup contains an invalid attachment entry."
+                            }
+                            require(restoredMedia.size < MAX_BACKUP_ATTACHMENT_COUNT) {
+                                "The backup contains too many attachments."
+                            }
+                            require(attachmentId !in restoredMedia) {
+                                "The backup contains duplicate attachment data."
+                            }
+                            val mediaFile = File(
+                                context.cacheDir,
+                                "folio-restore-attachment-$attachmentId.bin",
+                            )
+                            restoredMedia[attachmentId] = mediaFile
+                            val remainingBytes = MAX_BACKUP_MEDIA_BYTES - mediaBytes
+                            FileOutputStream(mediaFile).use { output ->
+                                mediaBytes += copyWithLimit(
+                                    input = zip,
+                                    output = output,
+                                    limit = minOf(MAX_ATTACHMENT_BYTES, remainingBytes),
+                                    label = "Attachment $attachmentId",
+                                )
+                            }
+                        }
                     }
                     zip.closeEntry()
                     entry = zip.nextEntry
@@ -106,7 +171,39 @@ object FolioBackup {
             require(databaseBytes > 0L && stagingFile.isFile) {
                 "This file is not a Folio backup."
             }
-            validateDatabase(stagingFile)
+            val attachmentIds = validateDatabase(stagingFile)
+            require(restoredMedia.keys.all { it in attachmentIds }) {
+                "The backup contains attachment data that does not match its database."
+            }
+            require(restoredMedia.isEmpty() || restoredMedia.keys == attachmentIds) {
+                "The backup is missing attachment data required by its database."
+            }
+
+            if (restoredMedia.isNotEmpty()) {
+                val attachmentDirectory = File(context.filesDir, "attachments")
+                if (!attachmentDirectory.exists() && !attachmentDirectory.mkdirs()) {
+                    error("Folio could not prepare private storage for restored attachments.")
+                }
+                restoredMedia.forEach { (id, mediaFile) ->
+                    val destination = File.createTempFile(
+                        "folio-attachment-$id-",
+                        ".bin",
+                        attachmentDirectory,
+                    )
+                    FileInputStream(mediaFile).use { sourceStream ->
+                        FileOutputStream(destination).use { targetStream ->
+                            sourceStream.copyTo(targetStream)
+                        }
+                    }
+                    installedMedia += destination
+                    val attachmentUri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        destination,
+                    )
+                    updateStagedAttachmentUri(stagingFile, id, attachmentUri.toString())
+                }
+            }
 
             val parent = databaseFile.parentFile
                 ?: error("Folio could not locate its private database directory.")
@@ -122,6 +219,7 @@ object FolioBackup {
                 previousFile.renameTo(databaseFile)
                 error("Folio could not install the restored database.")
             }
+            restoreCommitted = true
             File(databaseFile.path + "-wal").delete()
             File(databaseFile.path + "-shm").delete()
             previousFile.delete()
@@ -131,15 +229,17 @@ object FolioBackup {
                     .edit()
                     .putString("theme", json.optString("theme", "system"))
                     .putString("accent", json.optString("accent", "#164C39"))
-                    .putString("background", json.optString("background", "#F7F8F6"))
+                    .putString("background", json.optString("background", "#FFFFFF"))
                     .apply()
             }
         } finally {
             stagingFile.delete()
+            restoredMedia.values.forEach(File::delete)
+            if (!restoreCommitted) installedMedia.forEach(File::delete)
         }
     }
 
-    private fun validateDatabase(file: File) {
+    private fun validateDatabase(file: File): Set<Long> {
         val database = SQLiteDatabase.openDatabase(
             file.absolutePath,
             null,
@@ -176,8 +276,70 @@ object FolioBackup {
             require(foundTables.containsAll(requiredTables)) {
                 "This file is missing data required by Folio."
             }
+            val attachmentIds = mutableSetOf<Long>()
+            database.rawQuery("SELECT id FROM attachments", null).use { cursor ->
+                while (cursor.moveToNext()) attachmentIds += cursor.getLong(0)
+            }
+            return attachmentIds
         } finally {
             database.close()
         }
     }
+
+    private fun updateStagedAttachmentUri(file: File, id: Long, uri: String) {
+        val database = SQLiteDatabase.openDatabase(
+            file.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READWRITE,
+        )
+        try {
+            database.rawQuery("PRAGMA wal_checkpoint(FULL)", null).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0)
+            }
+            database.rawQuery("PRAGMA journal_mode = DELETE", null).use {
+                if (it.moveToFirst()) it.getString(0)
+            }
+            database.beginTransaction()
+            try {
+                database.execSQL(
+                    "UPDATE attachments SET uri = ? WHERE id = ?",
+                    arrayOf<Any>(uri, id),
+                )
+                database.rawQuery("SELECT changes()", null).use { cursor ->
+                    require(cursor.moveToFirst() && cursor.getInt(0) == 1) {
+                        "Folio could not restore attachment $id."
+                    }
+                }
+                database.setTransactionSuccessful()
+            } finally {
+                database.endTransaction()
+            }
+        } finally {
+            database.close()
+            File(file.path + "-wal").delete()
+            File(file.path + "-shm").delete()
+        }
+    }
+
+    private fun copyWithLimit(
+        input: java.io.InputStream,
+        output: java.io.OutputStream,
+        limit: Long,
+        label: String,
+    ): Long {
+        val buffer = ByteArray(16 * 1024)
+        var copied = 0L
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            require(copied + count <= limit) {
+                "$label exceeds the backup limit. Each attachment is limited to 512 MB and total attachments to 1 GB."
+            }
+            output.write(buffer, 0, count)
+            copied += count
+        }
+        return copied
+    }
+
+    private const val MAX_BACKUP_ATTACHMENT_COUNT = 10_000
 }

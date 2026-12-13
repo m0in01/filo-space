@@ -27,6 +27,8 @@ data class BundleEntity(
     val archived: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
+    val workflowTagId: Long? = null,
+    val completionTagId: Long? = null,
 )
 
 @Entity(
@@ -236,4 +238,9 @@ data class TodayTaskRow(
     val dueAt: Long,
     val entryTitle: String,
     val sourceTitle: String,
+)
+
+data class EntryWithTags(
+    val entry: EntryEntity,
+    val tags: List<TagEntity>,
 )
