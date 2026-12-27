@@ -14,39 +14,39 @@ Open **Releases** on this repository and choose the APK for Android or the Windo
 
 ## Stacks and tags
 
-![Stack rows with segmented color rings and a filtered list of pastel note cards](docs/images/stacks.png)
+![Stack rows with segmented color rings and a filtered list of pastel note cards](stacks.png)
 
 Give a project its own stack. Each distinct tag color gets a segment of its ring. Tap **+** beside a stack to add an entry, or open it and tap a tag to narrow the list. **All** brings everything back.
 
 ## Private vault
 
-![Private journal with Personal and Travel tags](docs/images/private.png)
+![Private journal with Personal and Travel tags](private.png)
 
 Private keeps encrypted notes, drawings, stacks and tags out of public search, widgets and ordinary exports. It locks when hidden or after three minutes of inactivity. Supported Android devices offer biometric unlock.
 
-**Pair first if you plan to sync Private.** Create one long passphrase on one device, wait for sync, then unlock on the other. Independently created vaults cannot merge. There is no passphrase reset. Ordinary notes remain readable on your PC. [Read about security and backups](folio-local/README.md#private).
+**Pair first if you plan to sync Private.** Create one long passphrase on one device, wait for sync, then unlock on the other. Independently created vaults cannot merge. There is no passphrase reset. Ordinary notes remain readable on your PC. [Read about security and backups](README.md#private).
 
 ## Infinite canvas
 
-![A Sunday cycling route drawn on Folio’s dotted canvas with landmarks and text](docs/images/canvas.png)
+![A Sunday cycling route drawn on Folio’s dotted canvas with landmarks and text](canvas.png)
 
 Pan beyond the screen, zoom in for detail, and mix handwriting, text, shapes and images. Lock a sketch while you annotate it. Drag the adjustable eraser across a line to cut just the part you touch.
 
 ## Home screen widgets
 
-![Four Android widgets for tasks, activity, reading progress and notes](docs/images/widgets.png)
+![Four Android widgets for tasks, activity, reading progress and notes](widgets.png)
 
 Link a widget to an existing checklist, note, stack or tracker. Check off tasks, edit a note or log progress without opening the full Android app. Choose **Keep Forever** or **Refresh Every Day** for Today. Saved checklists keep their tasks in either mode.
 
 ## Customization
 
-![Android settings and the Windows Appearance panel showing independent background and accent colors](docs/images/customize.png)
+![Android settings and the Windows Appearance panel showing independent background and accent colors](customize.png)
 
 Choose independent background and accent colors, fonts and motion speed. Adjust widget opacity on your home screen. On Windows, set a global keyboard shortcut to bring Folio forward.
 
 ## Pair your devices
 
-![Folio’s Windows editor with a garden stack and tagged notes](docs/images/sync.png)
+![Folio’s Windows editor with a garden stack and tagged notes](sync.png)
 
 1. **Connect** both devices to the same trusted Wi-Fi network, or connect your laptop to your phone’s hotspot.
 2. **On Windows**, run Folio and choose **Pair phone**. Allow access on private networks if Windows asks.
@@ -54,12 +54,12 @@ Choose independent background and accent colors, fonts and motion speed. Adjust 
 
 Keep Folio running on the PC. Edit offline on either device and let them catch up when they reconnect. Keep pairing codes private.
 
-Notes, lists, stacks, tags, drawings and tracker records sync. Standalone attachments, recordings, reminders and device settings stay local. Regular and Private snapshots each have a 16 MiB limit. Android battery restrictions can delay updates. [Troubleshoot sync](folio-local/README.md#if-a-connection-stops).
+Notes, lists, stacks, tags, drawings and tracker records sync. Standalone attachments, recordings, reminders and device settings stay local. Regular and Private snapshots each have a 16 MiB limit. Android battery restrictions can delay updates. [Troubleshoot sync](README.md#if-a-connection-stops).
 
 ## Build from source
 
-- [Android](filo_space/README.md) uses Kotlin, Jetpack Compose and Room. With JDK 17 or 21 and SDK 35 installed, run `./gradlew testDebugUnitTest assembleDebug` inside `filo_space`.
-- [Windows](folio-local/README.md#building-from-source) uses Go and a bundled browser editor. With Go 1.23+ on Windows x64, run `go test ./...` and `go build -trimpath -ldflags="-H=windowsgui -s -w" -o Folio.exe .` inside `folio-local`.
+- [Android](README.md) uses Kotlin, Jetpack Compose and Room. With JDK 17 or 21 and SDK 35 installed, run `./gradlew testDebugUnitTest assembleDebug` inside `filo_space`.
+- [Windows](README.md#building-from-source) uses Go and a bundled browser editor. With Go 1.23+ on Windows x64, run `go test ./...` and `go build -trimpath -ldflags="-H=windowsgui -s -w" -o Folio.exe .` inside `folio-local`.
 
 ## Contributing
 
