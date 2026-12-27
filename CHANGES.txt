@@ -1,32 +1,23 @@
-Folio 2.5.1 compared with 2.5.0
+Folio 2.5.4 compared with 2.5.3
 
 Updated  CHANGES.txt
 Updated  filo_space/PLAN.md
 Updated  filo_space/README.md
 Updated  filo_space/app/build.gradle
-Updated  filo_space/app/src/main/assets/mark.svg
-Updated  filo_space/app/src/main/assets/prism.js
-Updated  filo_space/app/src/main/assets/private.js
-Updated  filo_space/app/src/main/java/com/foliospace/FlowMotion.kt
-Updated  filo_space/app/src/main/java/com/foliospace/Layers.kt
+Updated  filo_space/app/src/main/AndroidManifest.xml
+Updated  filo_space/app/src/main/java/com/foliospace/LinkScreen.kt
+Updated  filo_space/app/src/main/java/com/foliospace/LocalService.kt
 Updated  filo_space/app/src/main/java/com/foliospace/MainActivity.kt
-Updated  filo_space/app/src/main/java/com/foliospace/PrivateActivity.kt
-Updated  filo_space/app/src/main/java/com/foliospace/PrivateStacks.kt
-Updated  filo_space/app/src/main/java/com/foliospace/StackScreen.kt
-Added    filo_space/app/src/main/res/drawable/folio_grid.xml
-Updated  filo_space/app/src/main/res/drawable/folio_mark.xml
-Updated  filo_space/app/src/main/res/mipmap-anydpi-v26/folio_icon.xml
-Updated  filo_space/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-Updated  filo_space/app/src/test/java/com/foliospace/VisualTest.kt
+Updated  filo_space/app/src/main/java/com/foliospace/PCLink.kt
+Updated  filo_space/app/src/main/java/com/foliospace/SyncData.kt
+Added    filo_space/app/src/test/java/com/foliospace/ReconnectTest.kt
 Updated  folio-local/README.md
-Updated  folio-local/folio.ico
-Updated  folio-local/icon_windows_amd64.syso
+Updated  folio-local/api.go
+Updated  folio-local/api_test.go
+Updated  folio-local/main.go
 Updated  folio-local/public/app.js
-Updated  folio-local/public/favicon.ico
-Updated  folio-local/public/mark.svg
-Updated  folio-local/public/prism.js
-Updated  folio-local/public/private.js
-Updated  folio-local/tests/desktop.py
+Updated  folio-local/public/index.html
+Updated  folio-local/public/style.css
 
 Android build
 JDK 17 or 21, SDK 35. From filo_space run bash gradlew testDebugUnitTest assembleRelease. Release builds from source require your own signing key. The provided APK is signed.
