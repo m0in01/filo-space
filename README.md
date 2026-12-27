@@ -1,4 +1,4 @@
-![Folio — Free and open-source notes, lists and sketches for Android and Windows](docs/images/folio.png)
+![Folio — Free and open-source notes, lists and sketches for Android and Windows](folio.png)
 
 # Folio
 
