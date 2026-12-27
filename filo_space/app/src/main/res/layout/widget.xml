@@ -1,0 +1,43 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+<FrameLayout android:id="@+id/widget_slot" xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:id="@+id/card_paper" android:importantForAccessibility="no" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root"
+    android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:paddingStart="12dp" android:paddingEnd="10dp" android:paddingTop="6dp" android:paddingBottom="6dp"
+    >
+    <LinearLayout android:layout_width="match_parent" android:layout_height="39dp" android:gravity="center_vertical">
+        <LinearLayout android:id="@+id/widget_header" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical">
+            <TextView android:shadowRadius="2.5" android:shadowColor="#77000000" android:shadowDy="0.5" android:id="@+id/widget_kicker" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:fontFamily="@font/rubik600" android:textSize="10sp" android:letterSpacing="0.075"
+                android:includeFontPadding="false" android:textColor="#7DF0CC" android:maxLines="1" android:ellipsize="end" android:text="FOLIO"/>
+            <TextView android:shadowRadius="2.5" android:shadowColor="#77000000" android:shadowDy="0.5" android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:fontFamily="@font/rubik700" android:textSize="19sp" android:includeFontPadding="false"
+                android:layout_marginTop="2dp" android:textColor="#FFFFFF" android:maxLines="1" android:ellipsize="end" android:text="Today"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/widget_content" android:orientation="vertical" android:gravity="center_vertical"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginEnd="4dp">
+        <TextView android:shadowRadius="2.5" android:shadowColor="#77000000" android:shadowDy="0.5" android:id="@+id/widget_body" android:drawablePadding="8dp" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#FAF9FF" android:textSize="17sp" android:gravity="center_vertical" android:fontFamily="@font/rubik500"
+            android:ellipsize="end" android:maxLines="3" android:paddingVertical="3dp" android:background="?android:attr/selectableItemBackground"/>
+        <ListView android:id="@+id/task_scroll" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null" android:scrollbars="vertical" android:visibility="gone" android:background="@android:color/transparent"/>
+        <LinearLayout android:id="@+id/widget_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+        <ImageView android:id="@+id/widget_map" android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1" android:visibility="gone" android:scaleType="fitCenter" android:paddingVertical="5dp"
+            android:contentDescription="Activity heatmap"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="39dp" android:gravity="center_vertical">
+        <TextView android:shadowRadius="2.5" android:shadowColor="#77000000" android:shadowDy="0.5" android:id="@+id/widget_action" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+            android:fontFamily="@font/rubik600" android:textSize="13sp" android:gravity="center_vertical" android:textColor="#95F3D5"
+            android:maxLines="1" android:ellipsize="end" android:background="?android:attr/selectableItemBackground"/>
+        <TextView android:shadowRadius="2.5" android:shadowColor="#77000000" android:shadowDy="0.5" android:id="@+id/widget_step" android:layout_width="32dp" android:layout_height="34dp" android:layout_marginStart="4dp"
+            android:background="@drawable/widget_pill" android:fontFamily="@font/rubik600" android:textSize="17sp"
+            android:gravity="center" android:textColor="#FFFFFF" android:text="›"/>
+        <TextView android:shadowRadius="2.5" android:shadowColor="#77000000" android:shadowDy="0.5" android:id="@+id/widget_add" android:layout_width="36dp" android:layout_height="34dp" android:layout_marginStart="5dp"
+            android:background="@drawable/widget_mint" android:fontFamily="@font/rubik600" android:textSize="20sp"
+            android:gravity="center" android:textColor="#10191D" android:text="+"/>
+    </LinearLayout>
+</LinearLayout>
+</FrameLayout>
+</FrameLayout>

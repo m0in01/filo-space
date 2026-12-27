@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f8f3"><meta name="description" content="A connected space for notes, tasks and drawings on Android and desktop."><title>Folio Local · Your library</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/prism.css"><script defer src="/motion.js"></script><script defer src="/unicons.js"></script><script defer src="/prism.js"></script><script defer src="/qr.js"></script><script type="module" src="/app.js"></script></head>
+<body>
+<div id="app" hidden>
+  <nav><div class="brand"><img src="/mark.svg" alt="">Folio<span class="local">Local</span><button id="hideMenu" class="mobile" aria-label="Close menu"><i data-icon="close"></i></button></div>
+    <button id="new" class="primary"><i data-icon="plus"></i>New entry</button>
+    
+    <button id="allSaved" data-id="notes"><i data-icon="notes"></i>All notes <span id="savedCount"></span></button>
+    <div class="small-title section">Stacks <button id="stack" title="New stack" aria-label="New stack"><i data-icon="plus"></i></button></div>
+    <div id="stacks"></div>
+    <footer><button id="pair"><i data-icon="phone"></i>Pair phone</button><button id="settings"><i data-icon="settings"></i>Library settings</button>
+    <button id="sync" title="Sync now" aria-live="polite"><i data-icon="sync"></i><span id="state">Connecting…</span></button></footer>
+  </nav>
+  <section class="browser">
+    <header><button class="mobile" id="menu" aria-label="Show menu"><i data-icon="menu"></i></button><span id="heroIcon"></span><h2 id="filter">All notes</h2><button id="rename" title="Edit stack" hidden><i data-icon="edit"></i></button></header>
+    <label class="search"><i data-icon="search"></i><input type="search" id="find" placeholder="Search this view" autocomplete="off"></label>
+    <div id="stackControls" hidden></div><div id="results"></div><div id="dock"><div class="navTabs"><div id="marker"></div><div id="views"></div></div><button id="add" aria-label="New entry" title="New entry"><i data-icon="plus"></i><span>New</span></button></div>
+  </section>
+  <main id="editor"></main>
+</div>
+<dialog id="popup"></dialog>
+<div id="message" role="status" hidden></div>
+<div id="busy" class="center"><div class="skeleton" aria-label="Loading notes"><div></div><div></div><div></div></div><span id="opening" role="status"></span></div>
+<noscript>Enable JavaScript to use Folio.</noscript>
+</body></html>

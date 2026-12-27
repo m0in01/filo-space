@@ -1,0 +1,6 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:previewImage="@drawable/preview_tasks" android:initialLayout="@layout/widget" android:minWidth="140dp" android:minHeight="140dp"
+    android:minResizeWidth="126dp" android:minResizeHeight="126dp"
+    android:targetCellWidth="2" android:targetCellHeight="2" android:resizeMode="horizontal|vertical"
+    android:configure="com.foliospace.WidgetSetup" android:widgetFeatures="reconfigurable"
+    android:updatePeriodMillis="0" android:widgetCategory="home_screen"/>

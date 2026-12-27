@@ -1,0 +1,149 @@
+package com.foliospace
+
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.*
+import com.foliospace.data.*
+
+internal fun freshColor(used:Collection<String>):String {
+    val colors=used.map{it.uppercase()}.toSet()
+    val choices=listOf("#31C678","#ED4389","#8B40DA","#EE542C","#E2AA15","#139DCC","#42D32B","#3667EF","#DB3257","#00B7A3")-colors
+    return choices.randomOrNull() ?: generateSequence{"#%06X".format(kotlin.random.Random.nextInt(0x1000000))}
+        .first{it !in colors && safeColor(it).luminance() in .12f.. .61f}
+}
+
+internal fun segments(colors:List<Color>,fallback:Color)=colors.distinct().ifEmpty{listOf(fallback)}
+// A page clock, shared by the header and visible rows. Scrolling into the
+// viewport after the entrance finishes should never restart the sweep.
+private val RingClock=compositionLocalOf<State<Float>?> { null }
+internal fun ringSweep(progress:Float,index:Int):Float {
+    val offset=index.coerceIn(0,6)*MotionTokens.cardDelay.toFloat()/MotionTokens.dropTime
+    val t=((progress-offset)/(1f-offset)).coerceIn(0f,1f)
+    return 360f*(1f-(1f-t)*(1f-t))
+}
+@Composable internal fun StackGlyph(colors:List<Color>,edge:Int,fallback:Color=MaterialTheme.colorScheme.onSurfaceVariant,index:Int=0){
+    val clock=RingClock.current
+    val palette=segments(colors,fallback)
+    Canvas(Modifier.size(edge.dp).semantics{contentDescription="${colors.distinct().size} tag colours"}){
+        val stroke=size.minDimension*.226f
+        val gap=androidx.compose.ui.geometry.Offset(stroke/2,stroke/2)
+        val bounds=androidx.compose.ui.geometry.Size(size.width-stroke,size.height-stroke)
+        val slice=360f/palette.size
+        val sweep=ringSweep(clock?.value?:1f,index)
+        val pen=Stroke(stroke)
+        palette.forEachIndexed{i,color->
+            val arc=(sweep-i*slice).coerceIn(0f,slice)
+            if(arc>0f)drawArc(color,-90f+i*slice,arc,false,gap,bounds,style=pen)
+        }
+    }
+}
+
+@Composable internal fun StackRow(title:String,colors:List<Color>,index:Int,total:Int,
+    open:()->Unit,manage:()->Unit,add:()->Unit,extras:@Composable ()->Unit={}){
+    val c=MaterialTheme.colorScheme
+    Row(Modifier.deck(index).fillMaxWidth().clip(groupShape(index,total)).background(blendColors(c.onSurface,c.background,.098f))
+        .pressHold(open,manage,"Manage stack").heightIn(min=54.dp).padding(start=21.dp,end=9.dp),
+        verticalAlignment=Alignment.CenterVertically){
+        StackGlyph(colors,27,index=index)
+        Text(title,Modifier.weight(1f).padding(horizontal=14.dp),fontSize=16.sp,lineHeight=20.sp,fontWeight=FontWeight.Medium,
+            color=c.onBackground,maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        extras()
+        Box(Modifier.size(44.dp).clip(CircleShape).semantics{contentDescription="Add to "+title}.pressClick(onClick=add),contentAlignment=Alignment.Center){
+            Box(Modifier.size(23.dp).clip(CircleShape).background(blendColors(c.onSurface,c.background,.42f)),contentAlignment=Alignment.Center){
+                Box(Modifier.graphicsLayer{scaleX=.63f;scaleY=.63f}){Mark("Create",c.background)}
+            }
+        }
+    }
+}
+
+internal object StackModel{
+    fun <T> order(rows:List<T>,sort:String,created:(T)->Long,updated:(T)->Long,title:(T)->String,pinned:(T)->Boolean)=when(sort){
+        "Created oldest"->rows.sortedBy(created)
+        "Edited recently"->rows.sortedByDescending(updated)
+        "Title A–Z"->rows.sortedBy{title(it).lowercase()}
+        else->rows.sortedByDescending(created)
+    }.sortedByDescending(pinned)
+    fun <T> matches(filter:T?,tags:Collection<T>)=filter==null||filter in tags
+}
+
+@Composable internal fun StackScreen(modifier:Modifier,state:LazyListState,root:Boolean,page:Any,content:LazyListScope.()->Unit){
+    val mode=LocalMotion.current
+    val visible=PageVisible.current
+    val clock=remember(page,visible,mode){Animatable(if(visible&&mode!="Reduced")0f else 1f)}
+    LaunchedEffect(clock){
+        if(clock.value<1f)clock.animateTo(1f,tween(if(mode=="Quick")MotionTokens.normal else MotionTokens.dropTime,easing=LinearEasing))
+    }
+    CompositionLocalProvider(RingClock provides clock.asState()){
+    LazyColumn(modifier.fillMaxSize().padding(horizontal=17.dp),state=state,
+        contentPadding=PaddingValues(bottom=if(root)WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp),
+        content=content)
+    }
+}
+
+@Composable internal fun StackFilters(tags:List<TagEntity>,selected:Long?,select:(Long?)->Unit,manage:()->Unit,edit:()->Unit){
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
+        TagPill("All",MaterialTheme.colorScheme.onSurface,selected==null,true){select(null)}
+        tags.forEach{tag->TagPill(tag.name,safeColor(tag.color),tag.id==selected){select(if(selected==tag.id)null else tag.id)}}
+        Tool("More","Manage stack"){manage()}
+        Tool("Tag","Edit tags"){edit()}
+    }
+}
+
+@Composable internal fun StackHeading(title:String,colors:List<Color>,back:()->Unit,edit:()->Unit){
+    Row(Modifier.fillMaxWidth().padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically){
+        Tool("Back","Back to stacks",disc=false){back()}
+        Text(title,Modifier.weight(1f).padding(horizontal=5.dp).pressClick(onClick=edit),fontSize=21.sp,lineHeight=27.sp,fontWeight=FontWeight.SemiBold,maxLines=2)
+        StackGlyph(colors,26)
+    }
+}
+
+@Composable internal fun StackCard(tone:Color?,shape:Shape,index:Int,small:Boolean,modifier:Modifier,
+    open:()->Unit,actions:()->Unit,content:@Composable ColumnScope.()->Unit){
+    val c=MaterialTheme.colorScheme
+    val paper=tone?.let{blendColors(it,c.background,if(c.background.luminance()<.18f).15f else .21f)}?:c.surface
+    val contrast=if(paper.luminance()>.179f)Color(0xff252628) else Color.White
+    CompositionLocalProvider(LocalContentColor provides contrast){
+        Column(modifier.fillMaxWidth().padding(bottom=if(small)10.dp else 4.dp).clip(shape).background(paper).paperLight(tone!=null,paper)
+            .pressHold(open,actions,"Item actions").padding(horizontal=if(small)14.dp else 22.dp,vertical=if(small)14.dp else 9.dp)){
+            if(!small)Text("#${index+1}",fontWeight=FontWeight.Medium,fontSize=13.sp,lineHeight=17.sp)
+            content()
+        }
+    }
+}
+
+internal val stackPalette=listOf("#E63232","#13B785","#B03B98","#D19A19","#4C76CF","#9051C4",
+    "#FB7842","#EA477E","#AA65ED","#4354C6","#00A2BF","#14856F",
+    "#AB473B","#B47F23","#83AC42","#326291","#725488","#656979")
+internal fun stackTint(base:Color,tag:Color?):Color {
+    if(tag==null)return base
+    if(base.luminance()<.18f)return blendColors(tag,base,.135f)
+    return blendColors(tag,blendColors(Color.White,base,.56f),.062f)
+}
+
+// Keep bright tag colors intact unless they disappear into the page.
+internal fun listAccentInk(tag:Color,paper:Color):Color {
+    val base=paper.luminance()
+    val edge=if(base>.18f)Color.Black else Color.White
+    for(step in 0..20){
+        val ink=blendColors(edge,tag,step/20f)
+        val lum=ink.luminance()
+        if((maxOf(base,lum)+.05f)/(minOf(base,lum)+.05f)>=2.25f)return ink
+    }
+    return edge
+}
+
+internal fun Modifier.paperLight(active:Boolean,paper:Color):Modifier =
+    if(!active)this else background(Brush.verticalGradient(listOf(
+        Color.White.copy(alpha=if(paper.luminance()<.18f).045f else .23f),
+        Color.White.copy(alpha=0f))))

@@ -1,0 +1,5 @@
+<TextView android:shadowRadius="2.5" android:shadowColor="#77000000" android:shadowDy="0.5" xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_row"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical"
+    android:drawablePadding="8dp" android:paddingVertical="3dp" android:maxLines="1" android:ellipsize="end"
+    android:fontFamily="@font/rubik500" android:textColor="#FAF9FF" android:textSize="14sp"
+    android:background="?android:attr/selectableItemBackground"/>

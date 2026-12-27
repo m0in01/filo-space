@@ -1,0 +1,5 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/relink" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:gravity="center" android:padding="14dp" android:textSize="15sp"
+    android:fontFamily="@font/rubik500" android:textColor="#FF25262B"
+    android:background="@drawable/relink_background" android:text="Source unavailable&#10;Tap to relink" />

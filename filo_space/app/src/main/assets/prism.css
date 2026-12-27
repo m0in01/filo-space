@@ -1,0 +1,13 @@
+.pile{display:block;width:28px;height:28px;flex:none;stroke:none}
+.pile circle{fill:none}
+.stackRow,.deck{display:flex;align-items:center;gap:4px;background:color-mix(in srgb,var(--ink) 10%,var(--paper));border-radius:6px;margin:0 0 4px}
+.stackRow:first-child,.deck:first-child{border-top-left-radius:26px;border-top-right-radius:26px}
+.stackRow:last-child,.deck:last-child{border-bottom-left-radius:26px;border-bottom-right-radius:26px}
+.stackRow>button:first-child,.deck>button:first-child{flex:1;min-width:0}
+.stackRow .quickAdd,#stacks .quickAdd{border-radius:50%;width:26px;height:26px;min-height:26px;flex:none;padding:5px;background:color-mix(in srgb,var(--ink) 43%,var(--paper));color:var(--paper);margin-right:13px;justify-content:center}
+.quickAdd i,.quickAdd svg{width:16px;height:16px}
+.flatFilter{display:flex;gap:8px;overflow-x:auto;align-items:center;flex:none;padding:6px 0 12px;scrollbar-width:none}
+.flatFilter button,#assignTags button,#app .meta .tag{flex:none;border-radius:30px;border:2px solid var(--tone,var(--ink));color:color-mix(in srgb,var(--tone,var(--ink)) 85%,var(--ink));background:var(--paper);padding:9px 15px;font-weight:600;white-space:nowrap}
+.flatFilter button[aria-pressed=true],#assignTags button[aria-pressed=true],#app .meta .tag.picked{color:var(--paper);background:var(--ink);border-color:var(--ink)}
+:root[data-motion="Reduced"] *, :root[data-motion="Reduced"] *::before,:root[data-motion="Reduced"] *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

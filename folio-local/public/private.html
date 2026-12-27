@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="/private.css"><link rel="stylesheet" href="/prism.css"><title>Folio · Private</title>
+<script defer src="/motion.js"></script><script defer src="/unicons.js"></script><script defer src="/prism.js"></script><script defer src="/private.js"></script></head>
+<body><header><button id="back" aria-label="Back"></button><strong>Private</strong><small role="status" id="status"></small><button hidden id="lock">Lock</button></header>
+<main><section id="gate"><img width="68" src="/mark.svg" alt="">
+<h1 id="title">Unlock Private</h1><p id="info"></p>
+<form><input id="pin" type="password" autocomplete="off" placeholder="Passcode" aria-label="Passcode" required minlength="6"><input id="confirm" hidden type="password" autocomplete="off" placeholder="Repeat passcode" aria-label="Repeat passcode"><button id="unlock" class="primary">Unlock</button></form><button hidden id="bio">Unlock with biometrics</button></section>
+<section hidden id="library"><div class="vaultTools"><input id="vaultQuery" type="search" aria-label="Search Private" placeholder="Search Private" autocomplete="off" spellcheck="false"><select id="vaultSort" aria-label="Sort private pages"></select></div><div id="stackList"></div>
+<div class="row" id="actions"><button class="primary" id="note">Note</button><button id="canvas">Canvas</button><button id="newStack">Stack</button><button id="newTag">Tag</button></div>
+<div id="tagList" class="flatFilter"></div><div id="list"></div><button id="enable" hidden>Enable biometric unlock</button></section>
+<section hidden id="organize"><h1 id="organizerTitle"></h1><form id="modify">
+<label>Name<input id="label" required maxlength="120" autocomplete="off" spellcheck="false"></label><label>Colour<input id="tint" type="color"></label>
+<div id="swatches" aria-label="Color presets"></div>
+<label>Exact color<input id="hex" type="text" maxlength="7" pattern="#[A-Fa-f0-9]{6}" required autocomplete="off" spellcheck="false"></label>
+<div class="row"><button class="primary" id="saveLabel">Save</button><button type="button" id="cancelLabel">Cancel</button><button type="button" id="removeLabel">Remove</button></div><p id="explain"></p></form></section>
+<section hidden id="editor"><select id="assignment" aria-label="Private stack"></select><div id="assignTags" class="row"></div><input id="name" aria-label="Title" placeholder="Untitled" autocomplete="off" spellcheck="false"><textarea id="text" placeholder="Write privately…" aria-label="Private note" autocomplete="off" spellcheck="false"></textarea><button id="draw" class="primary">Open drawing</button></section><p id="msg" role="alert"></p></main></body></html>
